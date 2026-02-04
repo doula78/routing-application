@@ -1,0 +1,78 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: routing
+      RABBITMQ_DEFAULT_PASS: routing
+
+  postgres:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: routing
+      POSTGRES_USER: routing
+      POSTGRES_PASSWORD: routing
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docs/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
+  reader:
+    build: ./services/reader
+    environment:
+      MQ_HOST: rabbitmq
+      MQ_PORT: 5672
+      MQ_USER: routing
+      MQ_PASSWORD: routing
+    depends_on:
+      - rabbitmq
+
+  extractor:
+    build: ./services/extractor
+    environment:
+      MQ_HOST: rabbitmq
+      MQ_PORT: 5672
+      MQ_USER: routing
+      MQ_PASSWORD: routing
+    depends_on:
+      - rabbitmq
+
+  lookup:
+    build: ./services/lookup
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: routing
+      DB_USER: routing
+      DB_PASSWORD: routing
+    depends_on:
+      - postgres
+
+  router:
+    build: ./services/router
+    environment:
+      MQ_HOST: rabbitmq
+      MQ_PORT: 5672
+      MQ_USER: routing
+      MQ_PASSWORD: routing
+    depends_on:
+      - rabbitmq
+
+  frontend:
+    build: ./services/frontend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: routing
+      DB_USER: routing
+      DB_PASSWORD: routing
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:

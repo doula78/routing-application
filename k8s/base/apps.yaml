@@ -1,0 +1,157 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reader
+  namespace: routing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reader
+  template:
+    metadata:
+      labels:
+        app: reader
+    spec:
+      containers:
+        - name: reader
+          image: routing/reader:latest
+          env:
+            - name: MQ_HOST
+              value: rabbitmq
+            - name: MQ_PORT
+              value: "5672"
+            - name: MQ_USER
+              value: routing
+            - name: MQ_PASSWORD
+              value: routing
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: extractor
+  namespace: routing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: extractor
+  template:
+    metadata:
+      labels:
+        app: extractor
+    spec:
+      containers:
+        - name: extractor
+          image: routing/extractor:latest
+          env:
+            - name: MQ_HOST
+              value: rabbitmq
+            - name: MQ_PORT
+              value: "5672"
+            - name: MQ_USER
+              value: routing
+            - name: MQ_PASSWORD
+              value: routing
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lookup
+  namespace: routing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lookup
+  template:
+    metadata:
+      labels:
+        app: lookup
+    spec:
+      containers:
+        - name: lookup
+          image: routing/lookup:latest
+          env:
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: routing
+            - name: DB_USER
+              value: routing
+            - name: DB_PASSWORD
+              value: routing
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: router
+  namespace: routing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: router
+  template:
+    metadata:
+      labels:
+        app: router
+    spec:
+      containers:
+        - name: router
+          image: routing/router:latest
+          env:
+            - name: MQ_HOST
+              value: rabbitmq
+            - name: MQ_PORT
+              value: "5672"
+            - name: MQ_USER
+              value: routing
+            - name: MQ_PASSWORD
+              value: routing
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: routing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: routing/frontend:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: routing
+            - name: DB_USER
+              value: routing
+            - name: DB_PASSWORD
+              value: routing
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: routing
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 8080
+      targetPort: 8080
